@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura Parfum - Parfums à Berkane</title>
+    <meta name="description" content="Aura Parfum à Berkane: découvrez notre sélection de parfums et commandez facilement par WhatsApp.">
+    <style>
+        body {
+            background-color: black;
+            padding-top: 70px;
+            font-family: Arial, sans-serif;
+        }
+
+        h1, h2, h3 { color: gold; }
+        p { color: orange; }
+
+        #barre {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: #111;
+            border-bottom: 2px solid gold;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        #barre span.logo { color: gold; font-size: 20px; font-weight: bold; }
+        
+        .nav-icons span {
+            color: gold;
+            font-size: 22px;
+            cursor: pointer;
+            margin-left: 15px;
+        }
+
+        #compteur, #compteurCmd {
+            background-color: gold;
+            color: black;
+            border-radius: 50%;
+            padding: 2px 7px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        /* Fenêtres Panier & Mes Commandes */
+        .sideBox {
+            display: none;
+            position: fixed;
+            top: 60px;
+            right: 10px;
+            width: 330px;
+            max-height: 82vh;
+            overflow-y: auto;
+            background-color: #111;
+            border: 2px solid gold;
+            border-radius: 10px;
+            padding: 15px;
+            box-sizing: border-box;
+            z-index: 15;
+            text-align: center;
+        }
+
+        .liste {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .produit {
+            border: 2px solid gold;
+            border-radius: 10px;
+            padding: 15px;
+            width: 200px;
+            transition: transform 0.2s;
+        }
+
+        .produit:hover { transform: scale(1.05); }
+
+        .btn {
+            display: inline-block;
+            background-color: gold;
+            color: black;
+            font-weight: bold;
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            margin: 3px;
+        }
+
+        .btn-danger {
+            background-color: #d9381e;
+            color: white;
+        }
+
+        .btn-tab {
+            background-color: #222;
+            color: gold;
+            border: 1px solid gold;
+        }
+
+        .btn-tab.active {
+            background-color: gold;
+            color: black;
+        }
+
+        input, textarea {
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid gold;
+            background-color: #222;
+            color: white;
+        }
+
+        #formulaire { display: none; }
+
+        .apropos { max-width: 600px; margin: 0 auto; padding: 0 15px; }
+
+        /* Cartes des commandes (Client & Admin) */
+        .carteCommande {
+            border: 1px solid gold;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 12px;
+            background-color: #1a1a1a;
+            text-align: left;
+            font-size: 14px;
+        }
+        .carteCommande p { margin: 4px 0; color: #ddd; }
+        .badge-actif { color: #2ecc71; font-weight: bold; }
+        .badge-annule { color: #e74c3c; font-weight: bold; }
+
+        /* ===== Admin ===== */
+        #adminBox {
+            display: none;
+            position: fixed;
+            top: 5%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 92%;
+            max-width: 750px;
+            max-height: 88vh;
+            overflow-y: auto;
+            background-color: #111;
+            border: 2px solid gold;
+            border-radius: 10px;
+            padding: 15px;
+            box-sizing: border-box;
+            z-index: 20;
+            text-align: left;
+        }
+
+        .ligneAdmin {
+            border: 1px solid #555;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .ligneAdmin input { width: 45%; margin: 4px 2px; box-sizing: border-box; }
+        .ligneAdmin input.large { width: 92%; }
+
+        #codeSortie { width: 100%; height: 150px; box-sizing: border-box; }
+
+        #loginBox {
+            display: none;
+            position: fixed;
+            top: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 320px;
+            background-color: #111;
+            border: 2px solid gold;
+            border-radius: 10px;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 30;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="barre">
+        <span class="logo">Aura Parfum</span>
+        <span class="nav-icons">
+            <span id="iconeAdmin" onclick="ouvrirAdmin()" title="Admin">⚙️</span>
+            <span id="iconeCmd" onclick="basculerMesCommandes()" title="Mes commandes">📦 <span id="compteurCmd">0</span></span>
+            <span id="icone" onclick="basculerPanier()" title="Panier">🛒 <span id="compteur">0</span></span>
+        </span>
+    </div>
+
+    <!-- Boîte Panier -->
+    <div id="panierBox" class="sideBox">
+        <h2>Mon panier</h2>
+        <div id="panier"></div>
+        <br>
+        <button class="btn" id="btnCommander" onclick="montrerFormulaire()" style="display:none">Commander</button>
+
+        <div id="formulaire">
+            <h2>Vos informations</h2>
+            <form id="formCommande">
+                <input type="text" id="nom" placeholder="Nom" required><br><br>
+                <input type="text" id="prenom" placeholder="Prénom" required><br><br>
+                <input type="tel" id="tel" placeholder="Numéro de téléphone" required><br><br>
+                <input type="text" id="ville" placeholder="Ville" required><br><br>
+                <input type="text" id="adresse" placeholder="Adresse" required><br><br>
+                <button type="submit" class="btn">Envoyer la commande</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Boîte Mes Commandes (Client) -->
+    <div id="mesCommandesBox" class="sideBox">
+        <h2>Mes commandes</h2>
+        <div id="listeMesCommandes"></div>
+    </div>
+
+    <!-- Page admin -->
+    <div id="adminBox">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2>Espace Admin</h2>
+            <button class="btn" onclick="fermerAdmin()">Fermer ✖</button>
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+            <button id="tabCmdBtn" class="btn btn-tab active" onclick="changerOngletAdmin('commandes')">📋 Commandes Clients (<span id="nbCmdAdmin">0</span>)</button>
+            <button id="tabProdBtn" class="btn btn-tab" onclick="changerOngletAdmin('produits')">🧴 Gérer Produits</button>
+        </div>
+
+        <!-- Section Commandes Admin -->
+        <div id="sectionAdminCommandes">
+            <div id="listeAdminCommandes"></div>
+        </div>
+
+        <!-- Section Produits Admin -->
+        <div id="sectionAdminProduits" style="display:none;">
+            <p>Modifie les produits ici. Clique sur "Générer le code" puis copie-le dans index.html.</p>
+            <div id="listeAdmin"></div>
+            <button class="btn" onclick="ajouterProduit()">+ Ajouter un produit</button>
+            <button class="btn" onclick="genererCode()">Générer le code</button>
+            <br><br>
+            <textarea id="codeSortie" placeholder="Le code apparaîtra ici..."></textarea>
+            <br><br>
+            <button class="btn" onclick="copierCode()">Copier le code</button>
+            <span id="msgCopie" style="color:gold; margin-left:10px;"></span>
+        </div>
+    </div>
+
+    <!-- Connexion admin -->
+    <div id="loginBox">
+        <h3>Admin</h3>
+        <input type="password" id="mdpInput" placeholder="Mot de passe">
+        <br><br>
+        <button class="btn" onclick="verifierMdp()">Entrer</button>
+        <button class="btn" onclick="fermerLogin()">Annuler</button>
+        <p id="erreurMdp" style="color:red;"></p>
+    </div>
+
+    <center>
+        <h1>Aura Parfum</h1>
+        <p>Bienvenue chez Aura Parfum</p>
+        <hr>
+
+        <h2>Nos produits</h2>
+        <div class="liste" id="liste"></div>
+
+        <hr>
+
+        <h2>À propos</h2>
+        <div class="apropos">
+            <p>Aura Parfum est une boutique de parfums à Berkane. Découvrez notre sélection et commandez facilement par WhatsApp.</p>
+            <p>Ajoutez vos parfums au panier, remplissez vos informations et nous vous contactons pour confirmer votre commande.</p>
+        </div>
+
+        <hr>
+        <p>Téléphone: 07 15 79 60 91</p>
+    </center>
+
+    <script>
+        // ===== TU MODIFIES ICI =====
+        const WHATSAPP = "212715796091";
+        const MOT_DE_PASSE = "aura2026";   // change-le !
+
+        const produits = [
+            { nom: "Dior Sauvage", prix: 800,  description: "Parfum frais et masculin.", image: "dior.webp" },
+            { nom: "Chanel",       prix: 1200, description: "Parfum floral et élégant.", image: "chanel.webp" }
+        ];
+        // ===========================
+
+        let panier = [];
+        // Chargement des commandes sauvegardées
+        let commandes = JSON.parse(localStorage.getItem("aura_commandes")) || [];
+
+        function sauvegarderCommandes() {
+            localStorage.setItem("aura_commandes", JSON.stringify(commandes));
+            mettreAJourCompteursCmd();
+        }
+
+        function mettreAJourCompteursCmd() {
+            let actives = commandes.filter(c => c.statut === "En cours").length;
+            document.getElementById("compteurCmd").textContent = actives;
+            document.getElementById("nbCmdAdmin").textContent = commandes.length;
+        }
+
+        function afficherProduits() {
+            let html = "";
+            for (let i = 0; i < produits.length; i++) {
+                let p = produits[i];
+                html += '<div class="produit">' +
+                    '<img src="' + esc(p.image) + '" alt="' + esc(p.nom) + '" width="150">' +
+                    '<h3>' + esc(p.nom) + '</h3>' +
+                    '<p>' + esc(p.description) + '</p>' +
+                    '<p>' + p.prix + ' DH</p>' +
+                    '<button class="btn" onclick="ajouter(' + i + ')">Ajouter au panier</button>' +
+                    '</div>';
+            }
+            document.getElementById("liste").innerHTML = html;
+        }
+
+        function esc(texte) {
+            return String(texte)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function basculerPanier() {
+            document.getElementById("mesCommandesBox").style.display = "none";
+            let box = document.getElementById("panierBox");
+            box.style.display = (box.style.display === "block") ? "none" : "block";
+        }
+
+        function basculerMesCommandes() {
+            document.getElementById("panierBox").style.display = "none";
+            let box = document.getElementById("mesCommandesBox");
+            if (box.style.display === "block") {
+                box.style.display = "none";
+            } else {
+                box.style.display = "block";
+                afficherMesCommandes();
+            }
+        }
+
+        function ajouter(index) {
+            let p = produits[index];
+            for (let i = 0; i < panier.length; i++) {
+                if (panier[i].nom === p.nom) {
+                    panier[i].qte++;
+                    afficherPanier();
+                    return;
+                }
+            }
+            panier.push({ nom: p.nom, prix: p.prix, qte: 1 });
+            afficherPanier();
+        }
+
+        function changer(i, delta) {
+            panier[i].qte += delta;
+            if (panier[i].qte <= 0) {
+                panier.splice(i, 1);
+            }
+            afficherPanier();
+        }
+
+        function afficherPanier() {
+            let html = "";
+            let total = 0;
+            let nombre = 0;
+
+            for (let i = 0; i < panier.length; i++) {
+                let p = panier[i];
+                total += p.prix * p.qte;
+                nombre += p.qte;
+                html += "<p>" + esc(p.nom) + " - " + p.prix + " DH " +
+                    '<button class="btn" onclick="changer(' + i + ', -1)">-</button> ' +
+                    p.qte +
+                    ' <button class="btn" onclick="changer(' + i + ', 1)">+</button></p>';
+            }
+
+            document.getElementById("compteur").textContent = nombre;
+
+            if (panier.length === 0) {
+                html = "<p>Le panier est vide.</p>";
+                document.getElementById("btnCommander").style.display = "none";
+                document.getElementById("formulaire").style.display = "none";
+            } else {
+                html += "<h3>Total: " + total + " DH</h3>";
+                document.getElementById("btnCommander").style.display = "inline-block";
+            }
+
+            document.getElementById("panier").innerHTML = html;
+        }
+
+        function montrerFormulaire() {
+            document.getElementById("formulaire").style.display = "block";
+        }
+
+        // Envoi et sauvegarde de la commande
+        document.getElementById("formCommande").addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            let total = 0;
+            let detailsProduits = [];
+            let message = "Nouvelle commande:\n";
+
+            for (let i = 0; i < panier.length; i++) {
+                let p = panier[i];
+                total += p.prix * p.qte;
+                detailsProduits.push(p.nom + " x" + p.qte);
+                message += "- " + p.nom + " x" + p.qte + " = " + (p.prix * p.qte) + " DH\n";
+            }
+
+            let clientNom = document.getElementById("nom").value;
+            let clientPrenom = document.getElementById("prenom").value;
+            let clientTel = document.getElementById("tel").value;
+            let clientVille = document.getElementById("ville").value;
+            let clientAdresse = document.getElementById("adresse").value;
+
+            let nouvelleCommande = {
+                id: Date.now(),
+                date: new Date().toLocaleString("fr-FR"),
+                nom: clientNom,
+                prenom: clientPrenom,
+                tel: clientTel,
+                ville: clientVille,
+                adresse: clientAdresse,
+                articles: detailsProduits.join(", "),
+                total: total,
+                statut: "En cours"
+            };
+
+            commandes.unshift(nouvelleCommande);
+            sauvegarderCommandes();
+
+            message += "Total: " + total + " DH\n\n" +
+                "Nom: " + clientNom + "\n" +
+                "Prénom: " + clientPrenom + "\n" +
+                "Téléphone: " + clientTel + "\n" +
+                "Ville: " + clientVille + "\n" +
+                "Adresse: " + clientAdresse;
+
+            // Vider le panier après commande
+            panier = [];
+            afficherPanier();
+            document.getElementById("formCommande").reset();
+            document.getElementById("panierBox").style.display = "none";
+
+            window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(message));
+        });
+
+        // ===== MES COMMANDES (CLIENT) =====
+        function afficherMesCommandes() {
+            let conteneur = document.getElementById("listeMesCommandes");
+            if (commandes.length === 0) {
+                conteneur.innerHTML = "<p>Aucune commande passée.</p>";
+                return;
+            }
+
+            let html = "";
+            for (let i = 0; i < commandes.length; i++) {
+                let c = commandes[i];
+                let estAnnulee = (c.statut === "Annulée");
+                html += '<div class="carteCommande">' +
+                    '<p><strong>Date:</strong> ' + esc(c.date) + '</p>' +
+                    '<p><strong>Articles:</strong> ' + esc(c.articles) + '</p>' +
+                    '<p><strong>Total:</strong> ' + c.total + ' DH</p>' +
+                    '<p><strong>Statut:</strong> <span class="' + (estAnnulee ? 'badge-annule' : 'badge-actif') + '">' + esc(c.statut) + '</span></p>';
+                
+                if (!estAnnulee) {
+                    html += '<button class="btn btn-danger" onclick="annulerCommandeClient(' + c.id + ')">Annuler la commande</button>';
+                }
+                html += '</div>';
+            }
+            conteneur.innerHTML = html;
+        }
+
+        function annulerCommandeClient(id) {
+            if (!confirm("Voulez-vous vraiment annuler cette commande ?")) return;
+
+            for (let i = 0; i < commandes.length; i++) {
+                if (commandes[i].id === id) {
+                    commandes[i].statut = "Annulée";
+                    sauvegarderCommandes();
+                    afficherMesCommandes();
+
+                    // Proposer de prévenir l'admin sur WhatsApp
+                    if (confirm("Commande annulée ! Voulez-vous prévenir la boutique sur WhatsApp ?")) {
+                        let msg = "❌ ANNULATION DE COMMANDE:\n" +
+                            "Client: " + commandes[i].nom + " " + commandes[i].prenom + "\n" +
+                            "Téléphone: " + commandes[i].tel + "\n" +
+                            "Articles: " + commandes[i].articles + " (" + commandes[i].total + " DH)";
+                        window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg));
+                    }
+                    break;
+                }
+            }
+        }
+
+        // ===== ADMIN =====
+        function ouvrirAdmin() {
+            document.getElementById("erreurMdp").textContent = "";
+            document.getElementById("mdpInput").value = "";
+            document.getElementById("loginBox").style.display = "block";
+            document.getElementById("mdpInput").focus();
+        }
+
+        function fermerLogin() {
+            document.getElementById("loginBox").style.display = "none";
+        }
+
+        function verifierMdp() {
+            let mdp = document.getElementById("mdpInput").value;
+            if (mdp === MOT_DE_PASSE) {
+                fermerLogin();
+                document.getElementById("adminBox").style.display = "block";
+                changerOngletAdmin("commandes");
+                afficherAdmin();
+            } else {
+                document.getElementById("erreurMdp").textContent = "Mot de passe incorrect";
+            }
+        }
+
+        function fermerAdmin() {
+            document.getElementById("adminBox").style.display = "none";
+        }
+
+        function changerOngletAdmin(onglet) {
+            if (onglet === "commandes") {
+                document.getElementById("sectionAdminCommandes").style.display = "block";
+                document.getElementById("sectionAdminProduits").style.display = "none";
+                document.getElementById("tabCmdBtn").classList.add("active");
+                document.getElementById("tabProdBtn").classList.remove("active");
+                afficherCommandesAdmin();
+            } else {
+                document.getElementById("sectionAdminCommandes").style.display = "none";
+                document.getElementById("sectionAdminProduits").style.display = "block";
+                document.getElementById("tabProdBtn").classList.add("active");
+                document.getElementById("tabCmdBtn").classList.remove("active");
+            }
+        }
+
+        function afficherCommandesAdmin() {
+            let conteneur = document.getElementById("listeAdminCommandes");
+            if (commandes.length === 0) {
+                conteneur.innerHTML = "<p>Aucune commande reçue pour le moment.</p>";
+                return;
+            }
+
+            let html = "";
+            for (let i = 0; i < commandes.length; i++) {
+                let c = commandes[i];
+                let estAnnulee = (c.statut === "Annulée");
+                html += '<div class="carteCommande">' +
+                    '<p><strong>Client:</strong> ' + esc(c.nom) + ' ' + esc(c.prenom) + ' | <strong>Tél:</strong> ' + esc(c.tel) + '</p>' +
+                    '<p><strong>Adresse:</strong> ' + esc(c.adresse) + ', ' + esc(c.ville) + '</p>' +
+                    '<p><strong>Date:</strong> ' + esc(c.date) + '</p>' +
+                    '<p><strong>Articles:</strong> ' + esc(c.articles) + ' — <strong>Total: ' + c.total + ' DH</strong></p>' +
+                    '<p><strong>Statut:</strong> <span class="' + (estAnnulee ? 'badge-annule' : 'badge-actif') + '">' + esc(c.statut) + '</span></p>' +
+                    '<button class="btn btn-danger" onclick="supprimerCommandeAdmin(' + i + ')">Supprimer</button>' +
+                    '</div>';
+            }
+            conteneur.innerHTML = html;
+        }
+
+        function supprimerCommandeAdmin(index) {
+            if (confirm("Supprimer cette commande de la liste ?")) {
+                commandes.splice(index, 1);
+                sauvegarderCommandes();
+                afficherCommandesAdmin();
+            }
+        }
+
+        function afficherAdmin() {
+            let html = "";
+            for (let i = 0; i < produits.length; i++) {
+                let p = produits[i];
+                html += '<div class="ligneAdmin">' +
+                    '<input type="text" value="' + esc(p.nom) + '" placeholder="Nom" oninput="modifier(' + i + ', \'nom\', this.value)">' +
+                    '<input type="number" value="' + p.prix + '" placeholder="Prix" oninput="modifier(' + i + ', \'prix\', this.value)">' +
+                    '<input class="large" type="text" value="' + esc(p.description) + '" placeholder="Description" oninput="modifier(' + i + ', \'description\', this.value)">' +
+                    '<img src="' + esc(p.image) + '" width="60" height="60" style="object-fit:cover; border-radius:6px; vertical-align:middle;"> ' +
+                    '<label class="btn">📷 Choisir une photo<input type="file" accept="image/*" style="display:none" onchange="choisirImage(' + i + ', this)"></label> ' +
+                    '<button class="btn" onclick="supprimer(' + i + ')">Supprimer</button>' +
+                    '</div>';
+            }
+            document.getElementById("listeAdmin").innerHTML = html;
+        }
+
+        function modifier(i, champ, valeur) {
+            if (champ === "prix") {
+                valeur = Number(valeur);
+            }
+            produits[i][champ] = valeur;
+            afficherProduits();
+        }
+
+        function choisirImage(i, input) {
+            let fichier = input.files[0];
+            if (!fichier) return;
+
+            let lecteur = new FileReader();
+            lecteur.onload = function (e) {
+                let img = new Image();
+                img.onload = function () {
+                    let max = 500;
+                    let ratio = Math.min(1, max / Math.max(img.width, img.height));
+                    let canvas = document.createElement("canvas");
+                    canvas.width = Math.round(img.width * ratio);
+                    canvas.height = Math.round(img.height * ratio);
+                    let ctx = canvas.getContext("2d");
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    produits[i].image = canvas.toDataURL("image/jpeg", 0.8);
+                    afficherAdmin();
+                    afficherProduits();
+                };
+                img.src = e.target.result;
+            };
+            lecteur.readAsDataURL(fichier);
+        }
+
+        function supprimer(i) {
+            produits.splice(i, 1);
+            afficherAdmin();
+            afficherProduits();
+        }
+
+        function ajouterProduit() {
+            produits.push({ nom: "Nouveau produit", prix: 0, description: "Description", image: "photo.webp" });
+            afficherAdmin();
+            afficherProduits();
+        }
+
+        function genererCode() {
+            let code = "const produits = [\n";
+            for (let i = 0; i < produits.length; i++) {
+                let p = produits[i];
+                code += "    { nom: " + JSON.stringify(p.nom) +
+                    ", prix: " + p.prix +
+                    ", description: " + JSON.stringify(p.description) +
+                    ", image: " + JSON.stringify(p.image) + " }";
+                code += (i < produits.length - 1) ? ",\n" : "\n";
+            }
+            code += "];";
+            document.getElementById("codeSortie").value = code;
+        }
+
+        function copierCode() {
+            let zone = document.getElementById("codeSortie");
+            zone.select();
+            document.execCommand("copy");
+            document.getElementById("msgCopie").textContent = "Code copié !";
+        }
+
+        afficherProduits();
+        afficherPanier();
+        mettreAJourCompteursCmd();
+    </script>
+</body>
+</html>
